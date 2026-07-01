@@ -192,3 +192,16 @@ config SCHED_CLASS_EXT
 	  For more information:
 	    Documentation/scheduler/sched-ext.rst
 	    https://github.com/sched-ext/scx
+
+config SCHED_CLASS_EXT_PRIORITIZED_OVER_FAIR
+	bool "Prioritize SCHED_EXT tasks over FAIR tasks"
+	depends on SCHED_CLASS_EXT
+	default n
+	help
+		By default, the EXT sched class is lower priority than the FAIR sched class.
+		This option reverses the priority so that EXT is higher priority than FAIR,
+		but still lower than STOP, DL, and RT sched classes.
+		This is intended to address the case where the SCHED_EXT scheduler is using
+		the SCX_OPS_SWITCH_PARTIAL flag, as without this, SCHED_EXT manages FAIR tasks
+		as well anyways.
+		In particular, it allows SCHED_EXT to preempt FAIR tasks.

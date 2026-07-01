@@ -145,6 +145,17 @@
 #define STRUCT_ALIGNMENT 32
 #define STRUCT_ALIGN() . = ALIGN(STRUCT_ALIGNMENT)
 
+/* The order of fair and ext sched classes */
+#ifdef CONFIG_SCHED_CLASS_EXT_PRIORITIZED_OVER_FAIR
+#define SCHED_DATA_EXT_FAIR_ORDER \
+	*(__ext_sched_class) \
+	*(__fair_sched_class)
+#else
+#define SCHED_DATA_EXT_FAIR_ORDER \
+	*(__fair_sched_class) \
+	*(__ext_sched_class)
+#endif
+
 /*
  * The order of the sched class addresses are important, as they are
  * used to determine the order of the priority of each sched class in
@@ -156,8 +167,7 @@
 	*(__stop_sched_class)			\
 	*(__dl_sched_class)			\
 	*(__rt_sched_class)			\
-	*(__fair_sched_class)			\
-	*(__ext_sched_class)			\
+	SCHED_DATA_EXT_FAIR_ORDER \
 	*(__idle_sched_class)			\
 	__sched_class_lowest = .;
 
