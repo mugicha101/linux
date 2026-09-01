@@ -194,6 +194,14 @@ __read_mostly int scheduler_running;
 
 #ifdef CONFIG_SCHED_CORE
 
+#ifdef CONFIG_SCHED_CLASS_EXT_PRIORITIZED_OVER_FAIR
+	#define EXT_PRIO (MAX_RT_PRIO + MAX_NICE)
+	#define FAIR_PRIO (MAX_RT_PRIO + MAX_NICE + 1)
+#else
+	#define EXT_PRIO (MAX_RT_PRIO + MAX_NICE)
+	#define FAIR_PRIO (MAX_RT_PRIO + MAX_NICE + 1)
+#endif
+
 DEFINE_STATIC_KEY_FALSE(__sched_core_enabled);
 
 /* kernel prio, less is more */
@@ -211,10 +219,11 @@ static inline int __task_prio(const struct task_struct *p)
 	if (p->sched_class == &idle_sched_class)
 		return MAX_RT_PRIO + NICE_WIDTH; /* 140 */
 
+	/* [119, 120] ext/fair depending on config */
 	if (task_on_scx(p))
-		return MAX_RT_PRIO + MAX_NICE + 1; /* 120, squash ext */
+		return EXT_PRIO; /* squash ext */
 
-	return MAX_RT_PRIO + MAX_NICE; /* 119, squash fair */
+	return FAIR_PRIO; /* squash fair */
 }
 
 /*
@@ -256,11 +265,11 @@ static inline bool prio_less(const struct task_struct *a,
 		return !dl_time_before(a_dl->deadline, b_dl->deadline);
 	}
 
-	if (pa == MAX_RT_PRIO + MAX_NICE)	/* fair */
+	if (pa == FAIR_PRIO)	/* fair */
 		return cfs_prio_less(a, b, in_fi);
 
 #ifdef CONFIG_SCHED_CLASS_EXT
-	if (pa == MAX_RT_PRIO + MAX_NICE + 1)	/* ext */
+	if (pa == EXT_PRIO)	/* ext */
 		return scx_prio_less(a, b, in_fi);
 #endif
 
@@ -8923,7 +8932,11 @@ void __init sched_init(void)
 	BUG_ON(!sched_class_above(&rt_sched_class, &fair_sched_class));
 	BUG_ON(!sched_class_above(&fair_sched_class, &idle_sched_class));
 #ifdef CONFIG_SCHED_CLASS_EXT
+#ifdef CONFIG_SCHED_CLASS_EXT_PRIORITIZED_OVER_FAIR
+	BUG_ON(!sched_class_above(&ext_sched_class, &fair_sched_class));
+#else
 	BUG_ON(!sched_class_above(&fair_sched_class, &ext_sched_class));
+#endif
 	BUG_ON(!sched_class_above(&ext_sched_class, &idle_sched_class));
 #endif
 
